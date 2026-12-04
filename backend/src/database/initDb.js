@@ -12,6 +12,13 @@ async function addColumnIfMissing(connection, tableName, colName, alterSql) {
   }
 }
 
+async function modifyEnumIfMissingValue(connection, tableName, colName, requiredValue, alterSql) {
+  const [cols] = await connection.query(`SHOW COLUMNS FROM ${tableName} LIKE ?`, [colName]);
+  if (cols.length > 0 && !String(cols[0].Type || '').includes(`'${requiredValue}'`)) {
+    await connection.query(alterSql);
+  }
+}
+
 async function applySafeMigrations(connection) {
   // Non-destructive column and enum migrations for existing databases
   await addColumnIfMissing(
@@ -21,11 +28,15 @@ async function applySafeMigrations(connection) {
     'ALTER TABLE users ADD COLUMN username VARCHAR(80) NULL UNIQUE AFTER name'
   );
   await ensureDemoAccounts(connection);
-  await connection.query(`
-    ALTER TABLE challenges
-    MODIFY COLUMN status ENUM('Draft', 'Pending Approval', 'Open', 'Under Evaluation', 'Startup Approved', 'Published', 'Rejected', 'Closed', 'Completed')
-    NOT NULL DEFAULT 'Pending Approval'
-  `);
+  await modifyEnumIfMissingValue(
+    connection,
+    'challenges',
+    'status',
+    'Startup Approved',
+    `ALTER TABLE challenges
+     MODIFY COLUMN status ENUM('Draft', 'Pending Approval', 'Open', 'Under Evaluation', 'Startup Approved', 'Published', 'Rejected', 'Closed', 'Completed')
+     NOT NULL DEFAULT 'Pending Approval'`
+  );
 
   await addColumnIfMissing(
     connection,
@@ -41,22 +52,26 @@ async function applySafeMigrations(connection) {
   );
 
   // Pilot projects collaboration workflow columns & statuses
-  await connection.query(`
-    ALTER TABLE pilot_projects
-    MODIFY COLUMN status ENUM(
-      'Pending',
-      'Awaiting Expert Review',
-      'Awaiting Expert Milestone Planning',
-      'Awaiting Expert Milestone Plan',
-      'Awaiting Government Plan Approval',
-      'Changes Requested',
-      'Approved - Ready to Start',
-      'In Progress',
-      'Under Validation',
-      'Completed',
-      'Halted'
-    ) NOT NULL DEFAULT 'Awaiting Expert Review'
-  `);
+  await modifyEnumIfMissingValue(
+    connection,
+    'pilot_projects',
+    'status',
+    'Awaiting Expert Milestone Plan',
+    `ALTER TABLE pilot_projects
+     MODIFY COLUMN status ENUM(
+       'Pending',
+       'Awaiting Expert Review',
+       'Awaiting Expert Milestone Planning',
+       'Awaiting Expert Milestone Plan',
+       'Awaiting Government Plan Approval',
+       'Changes Requested',
+       'Approved - Ready to Start',
+       'In Progress',
+       'Under Validation',
+       'Completed',
+       'Halted'
+     ) NOT NULL DEFAULT 'Awaiting Expert Review'`
+  );
 
   await addColumnIfMissing(
     connection,
@@ -108,20 +123,24 @@ async function applySafeMigrations(connection) {
   );
 
   // Pilot milestones technical & scheduling columns + Expert review statuses
-  await connection.query(`
-    ALTER TABLE pilot_milestones
-    MODIFY COLUMN status ENUM(
-      'Locked',
-      'Active',
-      'In Progress',
-      'Submitted for Expert Review',
-      'Submitted for Admin Review',
-      'Approved by Expert',
-      'Approved by Admin',
-      'Rejected',
-      'Completed'
-    ) NOT NULL DEFAULT 'Locked'
-  `);
+  await modifyEnumIfMissingValue(
+    connection,
+    'pilot_milestones',
+    'status',
+    'Submitted for Expert Review',
+    `ALTER TABLE pilot_milestones
+     MODIFY COLUMN status ENUM(
+       'Locked',
+       'Active',
+       'In Progress',
+       'Submitted for Expert Review',
+       'Submitted for Admin Review',
+       'Approved by Expert',
+       'Approved by Admin',
+       'Rejected',
+       'Completed'
+     ) NOT NULL DEFAULT 'Locked'`
+  );
 
   await addColumnIfMissing(
     connection,
@@ -155,22 +174,30 @@ async function applySafeMigrations(connection) {
   );
 
   // Evidence verification statuses & Payment statuses
-  await connection.query(`
-    ALTER TABLE evidence_submissions
-    MODIFY COLUMN verification_status ENUM('Submitted', 'Approved by Expert', 'Approved by Admin', 'Rejected')
-    NOT NULL DEFAULT 'Submitted'
-  `);
+  await modifyEnumIfMissingValue(
+    connection,
+    'evidence_submissions',
+    'verification_status',
+    'Approved by Expert',
+    `ALTER TABLE evidence_submissions
+     MODIFY COLUMN verification_status ENUM('Submitted', 'Approved by Expert', 'Approved by Admin', 'Rejected')
+     NOT NULL DEFAULT 'Submitted'`
+  );
 
-  await connection.query(`
-    ALTER TABLE milestone_payments
-    MODIFY COLUMN payment_status ENUM(
-      'Pending Authorization',
-      'Payment Generated',
-      'Payment Released',
-      'Payment Failed',
-      'No Payment Applicable'
-    ) NOT NULL DEFAULT 'Pending Authorization'
-  `);
+  await modifyEnumIfMissingValue(
+    connection,
+    'milestone_payments',
+    'payment_status',
+    'No Payment Applicable',
+    `ALTER TABLE milestone_payments
+     MODIFY COLUMN payment_status ENUM(
+       'Pending Authorization',
+       'Payment Generated',
+       'Payment Released',
+       'Payment Failed',
+       'No Payment Applicable'
+     ) NOT NULL DEFAULT 'Pending Authorization'`
+  );
 
   const [catCount] = await connection.query('SELECT COUNT(*) AS count FROM platform_categories');
   if (catCount[0].count === 0) {

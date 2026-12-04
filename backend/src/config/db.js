@@ -48,8 +48,11 @@ function getDbConnectionOptions() {
       ? process.env.DB_SSL_CA.replace(/\\n/g, '\n')
       : undefined;
     options.ssl = ca
-      ? { ca, rejectUnauthorized: true }
-      : { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' };
+      ? { minVersion: 'TLSv1.2', ca, rejectUnauthorized: true }
+      : {
+          minVersion: 'TLSv1.2',
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+        };
   }
 
   return options;
