@@ -48,7 +48,7 @@ This repository includes `render.yaml` for automatic configuration:
 2. Click **New +** -> **Blueprint** (or **Web Service**), connect your `procuresprint` GitHub repository, and approve access.
 3. If creating manually as a Web Service:
    - **Runtime:** `Node`
-   - **Build Command:** `npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend`
+   - **Build Command:** `npm install --prefix backend && npm install --include=dev --prefix frontend && npm run build --prefix frontend`
    - **Start Command:** `node backend/src/server.js`
    - **Health Check Path:** `/api/health`
 4. Add Environment Variables in Render (**Environment** tab):
