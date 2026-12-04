@@ -1,0 +1,15 @@
+{
+  "name": "procuresprint-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ProcureSprint GovTech Innovation & Startup Procurement Portal",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "build": "npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend",
+    "start": "node backend/src/server.js",
+    "db:init": "node backend/src/database/initDb.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
